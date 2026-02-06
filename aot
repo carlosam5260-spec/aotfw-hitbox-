@@ -1,0 +1,153 @@
+-- ========================
+-- SAFE INITIALIZATION
+-- ========================
+repeat task.wait() until game:IsLoaded()
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+repeat task.wait() until LocalPlayer
+repeat task.wait() until LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+
+print("[Unified] Script starting")
+
+-- ========================
+-- FLAGS
+-- ========================
+local Flags = {
+	InfiniteGas = false,
+	InfiniteStamina = false,
+	InfiniteBlades = false,
+
+	ModifyMindless = true,
+	ModifyShifters = true
+}
+
+-- ========================
+-- SETTINGS
+-- ========================
+local UPDATE_DELAY = 0.1 -- runs 10x per second (safe + light)
+
+local regularTitanTransparency = 0.3
+local regularTitanColor = Color3.fromRGB(255, 0, 0)
+local regularTitanNapeSize = Vector3.new(8, 8, 8)
+
+local titanShifterTransparency = 0.2
+local titanShifterColor = Color3.fromRGB(255, 50, 50)
+
+local titanShifterNapeSizes = {
+	FemaleTitan = Vector3.new(10,10,10),
+	ArmoredTitan = Vector3.new(9,9,9),
+	JawTitan = Vector3.new(8,8,8),
+	ColossalTitan = Vector3.new(20,20,20),
+	BeastTitan = Vector3.new(10,10,10),
+	CartTitan = Vector3.new(8,8,8),
+	AttackTitan = Vector3.new(9,9,9)
+}
+
+-- ========================
+-- PLAYER MODS
+-- ========================
+local function infiniteGas()
+	local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid")
+	local gear = hum and hum:FindFirstChild("Gear")
+	if gear and gear:FindFirstChild("Gas") and gear.Gas.Value < 2000 then
+		gear.Gas.Value = 2000
+	end
+end
+
+local function infiniteStamina()
+	local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid")
+	local stamina = hum and hum:FindFirstChild("Stamina")
+	if stamina and stamina.Value < 2400 then
+		stamina.Value = 2400
+	end
+end
+
+local function infiniteBlades()
+	local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid")
+	local gear = hum and hum:FindFirstChild("Gear")
+	if gear and gear:FindFirstChild("Blades") and gear.Blades.Value < 999 then
+		gear.Blades.Value = 999
+	end
+end
+
+-- ========================
+-- MINDLESS TITANS
+-- ========================
+local function modifyRegularTitans()
+	if not Flags.ModifyMindless then return end
+
+	local folder = workspace:FindFirstChild("OnGameTitans")
+	if not folder then return end
+
+	for _, titan in ipairs(folder:GetChildren()) do
+		local events = titan:FindFirstChild("Events")
+		if events then events:Destroy() end
+
+		local nape = titan:FindFirstChild("Nape")
+		local eyes = titan:FindFirstChild("Eyes")
+
+		if nape then
+			nape.Size = regularTitanNapeSize
+			nape.Transparency = regularTitanTransparency
+			nape.Color = regularTitanColor
+			nape.CanCollide = false
+		end
+
+		if eyes then
+			eyes.Size = Vector3.new(3.36, 4.5, 4.29)
+			eyes.Transparency = regularTitanTransparency
+			eyes.Color = regularTitanColor
+			eyes.CanCollide = false
+		end
+	end
+end
+
+-- ========================
+-- SHIFTERS
+-- ========================
+local function modifyTitanShifters()
+	if not Flags.ModifyShifters then return end
+
+	for titanName, napeSize in pairs(titanShifterNapeSizes) do
+		local titan = workspace:FindFirstChild(titanName)
+		if titan then
+			local snape = titan:FindFirstChild("SNape")
+			local seyes = titan:FindFirstChild("SEyes")
+
+			if snape then
+				snape.Size = napeSize
+				snape.Transparency = titanShifterTransparency
+				snape.Color = titanShifterColor
+				snape.CanCollide = false
+			end
+
+			if seyes then
+				seyes.Transparency = titanShifterTransparency
+				seyes.Color = titanShifterColor
+				seyes.CanCollide = false
+			end
+		end
+	end
+end
+
+-- ========================
+-- SINGLE BACKGROUND THREAD
+-- ========================
+task.spawn(function()
+	print("[Unified] Background loop started")
+
+	while true do
+		if Flags.InfiniteGas then infiniteGas() end
+		if Flags.InfiniteStamina then infiniteStamina() end
+		if Flags.InfiniteBlades then infiniteBlades() end
+
+		modifyRegularTitans()
+		modifyTitanShifters()
+
+		task.wait(UPDATE_DELAY)
+	end
+end)
+
+print("[Unified] Script fully loaded and running")
